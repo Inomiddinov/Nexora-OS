@@ -64,7 +64,7 @@ wf-recorder
 playerctl
 libnotify
 iio-sensor-proxy
-wvkbd
+squeekboard
 foot
 firefox
 thunar

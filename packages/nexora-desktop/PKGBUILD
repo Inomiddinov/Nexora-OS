@@ -1,0 +1,11 @@
+pkgname=nexora-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='NEXORA session, native utilities, artwork and system integration'
+arch=('any')
+license=('MIT')
+depends=('hyprland' 'python-pyqt6' 'python-psutil' 'polkit' 'waybar' 'sddm' 'squeekboard')
+# The build script appends the exact source archive and its SHA-256.
+package() {
+    cp -a "$srcdir/tree/." "$pkgdir/"
+}

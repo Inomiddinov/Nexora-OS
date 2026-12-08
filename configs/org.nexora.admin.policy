@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>NEXORA OS</vendor>
+  <action id="org.nexora.admin">
+    <description>Manage installed NEXORA software or create a system snapshot</description>
+    <message>Authenticate to change installed software or snapshot the root filesystem</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nexora/admin</annotate>
+  </action>
+</policyconfig>

@@ -10,7 +10,7 @@ test: validate
 	python3 -m unittest discover -s tests -v
 iso: test
 	bash scripts/build.sh iso
-release: iso
+release:
 	bash scripts/build.sh release
 vm:
 	bash scripts/vm.sh

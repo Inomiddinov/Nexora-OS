@@ -9,4 +9,4 @@ smartmontools
 testdisk
 ntfs-3g
 gparted
-xorg-xhost
+xorg-xinit

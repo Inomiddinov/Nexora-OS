@@ -1,0 +1,13 @@
+[Unit]
+Description=Prepare NEXORA live session
+After=local-fs.target
+Before=display-manager.service getty@tty1.service getty@tty2.service nftables.service
+ConditionPathExists=/usr/share/nexora-media/live-setup.sh
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/share/nexora-media/live-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
