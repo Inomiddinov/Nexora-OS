@@ -1,0 +1,155 @@
+#!/usr/bin/python -I
+"""Live-media helper. Accepts only an enumerated device and a validated layout."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import pwd
+import re
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+from zoneinfo import available_timezones
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from planner import fingerprint, plan, validate_account
+
+MEDIA = Path("/usr/share/nexora-media")
+TARGET = Path("/mnt/nexora")
+SAFE_PATH = "/usr/local/sbin:/usr/local/bin:/usr/bin"
+
+
+def output(*cmd):
+    return sp.check_output(cmd, text=True).strip()
+
+
+def inventory():
+    fields = "PATH,TYPE,MODEL,SERIAL,WWN,SIZE,LOG-SEC,RO,RM,TRAN,MOUNTPOINTS,FSTYPE,PTTYPE,MAJ:MIN"
+    nodes = json.loads(output("lsblk", "-bJTo", fields))["blockdevices"]
+    def busy(node):
+        return (any(node.get("mountpoints") or []) or node.get("fstype") == "iso9660"
+                or node.get("type") not in {"disk", "part"} or any(busy(n) for n in node.get("children", [])))
+    result = []
+    for node in nodes:
+        path = node["path"]
+        if node["type"] != "disk" or not re.fullmatch(r"/dev/(?:nvme\d+n\d+|[sv]d[a-z]+|mmcblk\d+)", path):
+            continue
+        table = node.get("pttype") or ""
+        blocked = ""
+        if node["ro"] or node["rm"] or node["tran"] == "usb" or busy(node):
+            blocked = "Mounted, read-only, removable, live or otherwise in use"
+        raw = {}
+        if table:
+            try:
+                raw = json.loads(output("sfdisk", "--json", path))["partitiontable"]
+            except (sp.CalledProcessError, ValueError, KeyError):
+                blocked = "Unreadable partition table"
+        sector = node["log-sec"]
+        sequence = Path("/sys/class/block", Path(path).name, "diskseq")
+        if not sequence.is_file():
+            blocked = "Kernel disk identity is unavailable"
+        result.append({"path": path, "bytes": node["size"], "sector": sector,
+            "model": (node.get("model") or "Virtual disk").strip(), "serial": node.get("serial") or "",
+            "wwn": node.get("wwn"), "devno": node["maj:min"], "seq": sequence.read_text().strip() if sequence.is_file() else "",
+            "table": table, "id": raw.get("id"), "parts": raw.get("partitions", []),
+            "first": raw.get("firstlba", 2048 if sector == 512 else 256),
+            "last": raw.get("lastlba", node["size"] // sector - 34), "blocked": blocked})
+    return result
+
+
+def run(request):
+    if not Path("/sys/firmware/efi/efivars").is_dir() or not Path("/run/archiso/bootmnt").is_mount():
+        raise ValueError("Boot the NEXORA USB in UEFI mode")
+    if os.path.ismount(TARGET) or (TARGET.exists() and any(TARGET.iterdir())):
+        raise ValueError("The installation mountpoint is in use. Restart the live session.")
+    user, password = request["username"], request["password"]
+    validate_account(user, password, request["locale"], request["keymap"])
+    try:
+        pwd.getpwnam(user)
+    except KeyError:
+        pass
+    else:
+        raise ValueError("That account name is reserved")
+    if request["timezone"] not in available_timezones():
+        raise ValueError("Unknown timezone")
+    disk = next((d for d in inventory() if fingerprint(d) == request["device"]), None)
+    if disk is None or request["confirmation"] != "INSTALL " + disk["path"]:
+        raise ValueError("Disk identity, layout or confirmation changed")
+    layout = plan(disk, request["mode"], request["fs"], request["start"], request["extent"], request["encrypted"])
+    creds = {"users": [{"username": user, "sudo": True, "enc_password":
+             sp.run(["openssl", "passwd", "-6", "-stdin"], input=password+"\n", text=True, capture_output=True, check=True).stdout.strip()}]}
+    if request["encrypted"]:
+        secret = request["passphrase"]
+        if not 12 <= len(secret) <= 256 or any(c in secret for c in "\x00\n\r"):
+            raise ValueError("Use a separate passphrase of at least 12 characters")
+        creds["encryption_password"] = secret
+    media_packages = list(MEDIA.glob("nexora-desktop-*.pkg.tar.zst"))
+    if len(media_packages) != 1:
+        raise ValueError("Expected one signed NEXORA package")
+    package = media_packages[0]
+    sp.run(["gpgv", "--keyring", MEDIA/"build-key.gpg", str(package)+".sig", package], check=True)
+    config = {"disk_config": layout, "bootloader_config": {"bootloader": "Grub", "uki": False, "removable": False},
+              "hostname": "nexora", "kernels": ["linux"], "packages": (MEDIA/"desktop.list").read_text().split(),
+              "locale_config": {"sys_lang": request["locale"], "sys_enc": "UTF-8", "kb_layout": request["keymap"]},
+              "timezone": request["timezone"], "ntp": True, "swap": {"enabled": False}}
+    with tempfile.TemporaryDirectory(dir="/run", prefix="nexora-install-") as temp:
+        folder = Path(temp)
+        (folder/"config.json").write_text(json.dumps(config))
+        (folder/"credentials.json").write_text(json.dumps(creds))
+        (folder/"mirrorlist").write_text("Server = file:///usr/share/nexora-media/mirror/$repo\n")
+        sp.run(["mount", "--bind", folder/"mirrorlist", "/etc/pacman.d/mirrorlist"], check=True)
+        args = ["archinstall", "--silent", "--offline", "--skip-ntp", "--skip-wkd", "--no-pkg-lookups",
+                "--config", folder/"config.json", "--creds", folder/"credentials.json", "--mountpoint", TARGET]
+        sp.run(args + ["--dry-run"], check=True)
+        if not any(fingerprint(d) == request["device"] and not d["blocked"] for d in inventory()):
+            raise ValueError("Disk changed during preflight. Review the new layout.")
+        print("Starting Archinstall on the confirmed disk", flush=True)
+        sp.run(args, check=True)
+        if not TARGET.is_mount() or not (TARGET/"boot").is_mount() or not (TARGET/"etc/fstab").is_file():
+            raise RuntimeError("Archinstall did not produce a mounted installation")
+        for mounted in [TARGET, TARGET/"boot"]:
+            dev = output("findmnt", "-nro", "SOURCE", "--mountpoint", mounted).split("[")[0]
+            if disk["path"] not in output("lsblk", "-nsro", "PATH", dev).splitlines():
+                raise RuntimeError("Installed filesystem has an unexpected parent device")
+        # Newly created target. The source package is verified again by target pacman.
+        payload = TARGET/"var/lib/nexora-install"
+        payload.mkdir(mode=0o700)
+        for item in [package, Path(str(package)+".sig"), MEDIA/"build-key.gpg"]:
+            shutil.copyfile(item, payload/item.name)
+        shutil.copyfile(MEDIA/"finalize.sh", payload/"finalize.sh")
+        sp.run(["arch-chroot", TARGET, "bash", "/var/lib/nexora-install/finalize.sh", package.name, user], check=True)
+        shutil.rmtree(payload)
+        os.sync()
+        print("Installation complete. Remove the live medium when rebooting.", flush=True)
+
+
+def main():
+    os.environ.clear()
+    os.environ.update(PATH=SAFE_PATH, HOME="/root", LANG="C.UTF-8", TERM="linux")
+    os.umask(0o077)
+    os.chdir("/")
+    if os.geteuid() != 0 or not (MEDIA/"desktop.list").is_file():
+        raise ValueError("This helper runs only on the live image")
+    if sys.argv[1:] == ["list"]:
+        print(json.dumps(inventory()))
+        return
+    if sys.argv[1:] != ["install"]:
+        raise ValueError("Unknown installer operation")
+    with open("/run/nexora-install.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # Keep private mount propagation for the offline mirror and target.
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        if libc.unshare(0x00020000) != 0:
+            raise OSError(ctypes.get_errno(), "Cannot isolate installation mounts")
+        sp.run(["mount", "--make-rprivate", "/"], check=True)
+        run(json.loads(sys.stdin.buffer.read(16385)))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, RuntimeError, sp.SubprocessError, KeyError, TypeError) as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
