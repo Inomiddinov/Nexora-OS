@@ -44,6 +44,8 @@ python3 scripts/stage.py live "$overlay"
 cat packages/desktop.list packages/live.list | sort -u > "$profile/packages.x86_64"
 snapshot=$(python3 -c 'import json; print(json.load(open("configs/snapshot.json"))["date"])')
 printf '[options]\nArchitecture = auto\nSigLevel = Required DatabaseOptional\nParallelDownloads = 5\n' > "$profile/pacman.conf"
+# Let mkarchiso reuse the exact archives downloaded for the offline installation.
+printf 'CacheDir = %s\n' "$work/cache" >> "$profile/pacman.conf"
 for repo in core extra; do
     printf '\n[%s]\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$repo" "$snapshot" >> "$profile/pacman.conf"
 done
