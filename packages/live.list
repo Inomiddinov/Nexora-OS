@@ -1,0 +1,12 @@
+archinstall
+arch-install-scripts
+mkinitcpio-archiso
+parted
+gptfdisk
+squashfs-tools
+nvme-cli
+smartmontools
+testdisk
+ntfs-3g
+gparted
+xorg-xhost
