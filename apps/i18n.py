@@ -1,0 +1,66 @@
+"""Short interface labels for the three initial locales; longer help lives in the guides."""
+
+import os
+
+TEXT = {
+    "Welcome": ("Xush kelibsiz", "Добро пожаловать"),
+    "Control Center": ("Boshqaruv markazi", "Центр управления"),
+    "Store": ("Ilovalar do‘koni", "Магазин"),
+    "Rice Manager": ("Ko‘rinish sozlamalari", "Оформление"),
+    "System Monitor": ("Tizim monitori", "Системный монитор"),
+    "Recovery": ("Tiklash", "Восстановление"),
+    "Update Manager": ("Yangilanishlar", "Обновления"),
+    "Calendar": ("Taqvim", "Календарь"),
+    "Windows": ("Oynalar", "Окна"),
+    "Power": ("Quvvat", "Питание"),
+    "Shut down": ("O‘chirish", "Выключить"),
+    "Restart": ("Qayta yuklash", "Перезагрузить"),
+    "Suspend": ("Uyqu rejimi", "Приостановить"),
+    "Lock": ("Qulflash", "Заблокировать"),
+    "Search": ("Qidirish", "Найти"),
+    "Install selected": ("Tanlanganni o‘rnatish", "Установить выбранное"),
+    "Remove selected": ("Tanlanganni o‘chirish", "Удалить выбранное"),
+    "Software updates": ("Dastur yangilanishlari", "Обновления программ"),
+    "Touch and display": ("Sensor va ekran", "Сенсор и экран"),
+    "Power profile": ("Quvvat rejimi", "Профиль питания"),
+    "Connections and sound": ("Ulanishlar va ovoz", "Подключения и звук"),
+    "Laptop": ("Noutbuk", "Ноутбук"),
+    "Tablet": ("Planshet", "Планшет"),
+    "Automatic": ("Avtomatik", "Автоматически"),
+    "Rotate": ("Aylantirish", "Повернуть"),
+    "Rotation lock": ("Aylanishni qulflash", "Блокировка поворота"),
+    "Keyboard": ("Klaviatura", "Клавиатура"),
+    "Appearance": ("Ko‘rinish", "Оформление"),
+    "Import": ("Import qilish", "Импорт"),
+    "Export": ("Eksport qilish", "Экспорт"),
+    "Apply appearance": ("Ko‘rinishni saqlash", "Применить оформление"),
+    "Finish setup": ("Sozlashni tugatish", "Завершить настройку"),
+    "Install NEXORA OS": ("NEXORA OS o‘rnatish", "Установить NEXORA OS"),
+    "Choose a disk and layout": ("Disk va bo‘limlarni tanlash", "Выбор диска и разделов"),
+    "Create your account": ("Hisob yaratish", "Создание учётной записи"),
+    "Review all disk operations": ("Diskdagi amallarni tekshiring", "Проверка операций с диском"),
+    "Installation progress": ("O‘rnatish jarayoni", "Ход установки"),
+    "Installed language": ("Tizim tili", "Язык системы"),
+    "Time zone": ("Vaqt mintaqasi", "Часовой пояс"),
+    "Target disk": ("O‘rnatiladigan disk", "Целевой диск"),
+    "Installation type": ("O‘rnatish usuli", "Тип установки"),
+    "Free region": ("Bo‘sh joy", "Свободная область"),
+    "Start": ("Boshlanishi", "Начало"),
+    "Size": ("Hajmi", "Размер"),
+    "Filesystem": ("Fayl tizimi", "Файловая система"),
+    "Username": ("Foydalanuvchi nomi", "Имя пользователя"),
+    "Password": ("Parol", "Пароль"),
+    "Repeat password": ("Parolni takrorlang", "Повторите пароль"),
+    "Disk passphrase": ("Disk paroli", "Пароль диска"),
+    "Repeat passphrase": ("Disk parolini takrorlang", "Повторите пароль диска"),
+    "Back": ("Orqaga", "Назад"),
+    "Next": ("Davom etish", "Далее"),
+    "Cancel": ("Bekor qilish", "Отмена"),
+    "Finish": ("Tugatish", "Готово"),
+}
+
+
+def tr(text, lang=None):
+    lang = lang or os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "en")
+    code = lang[:2].lower()
+    return TEXT[text][0 if code == "uz" else 1] if text in TEXT and code in ("uz", "ru") else text

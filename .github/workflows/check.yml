@@ -1,0 +1,12 @@
+name: Source checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git make python python-pyqt6 python-psutil
+      - uses: actions/checkout@v4
+      - run: make test

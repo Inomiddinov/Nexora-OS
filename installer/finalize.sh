@@ -21,7 +21,10 @@ plymouth-set-default-theme nexora
 # Archinstall handles the encryption hook. Retain its generated hook order.
 sed -Ei '/^HOOKS=/ { /plymouth/! s/(udev|systemd)([ )])/\1 plymouth\2/; }' /etc/mkinitcpio.conf
 mkinitcpio -P
-printf '\nGRUB_DISTRIBUTOR="NEXORA OS"\nGRUB_THEME="/usr/share/grub/themes/nexora/theme.txt"\n' >> /etc/default/grub
+install -Dm644 /usr/share/grub/themes/nexora/theme.txt /boot/grub/themes/nexora/theme.txt
+printf '\nGRUB_DISTRIBUTOR="NEXORA OS"\nGRUB_THEME="/boot/grub/themes/nexora/theme.txt"\n' >> /etc/default/grub
+grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=NEXORA
+printf '%s\n' 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT quiet splash"' >> /etc/default/grub
 grub-mkconfig -o /boot/grub/grub.cfg
 test -s /boot/vmlinuz-linux
 test -s /boot/initramfs-linux.img

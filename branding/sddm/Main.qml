@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.VirtualKeyboard
 Rectangle {
     id: page
     color: "#102329"
     Image { anchors.fill: parent; source: "file:///usr/share/backgrounds/nexora/Estuary.png"; fillMode: Image.PreserveAspectCrop }
     Rectangle {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: keyboard.active ? -page.height * 0.18 : 0
+        anchors.verticalCenterOffset: keyboard.item && keyboard.item.active ? -page.height * 0.18 : 0
         width: 360; height: form.implicitHeight + 56; radius: 18; color: "#f015292d"
         ColumnLayout {
             id: form; anchors.centerIn: parent; width: parent.width - 56; spacing: 13
@@ -29,5 +28,9 @@ Rectangle {
         sddm.login(user.text, pass.text, sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0)
     }
     Connections { target: sddm; function onLoginFailed() { error.text = qsTr("Check your username and password."); pass.clear(); pass.forceActiveFocus() } }
-    InputPanel { id: keyboard; z: 5; width: parent.width; anchors.bottom: parent.bottom; visible: active }
+    Loader {
+        id: keyboard; z: 5; width: parent.width; anchors.bottom: parent.bottom
+        source: "Keyboard.qml"
+        visible: item !== null && item.active
+    }
 }

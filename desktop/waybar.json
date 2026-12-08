@@ -22,7 +22,7 @@
   ],
   "custom/launch": {
     "format": "NEXORA",
-    "on-click": "wofi --show drun"
+    "on-click": "nexora-action launcher"
   },
   "hyprland/workspaces": {
     "on-click": "activate",

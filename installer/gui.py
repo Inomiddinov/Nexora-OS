@@ -2,9 +2,25 @@ import json
 import sys
 from zoneinfo import available_timezones
 from PyQt6.QtCore import QProcess
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QLabel, QLineEdit,
-    QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QWizard, QWizardPage)
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+    QWizard,
+    QWizardPage,
+)
 from planner import KEYMAPS, LOCALES, fingerprint, free_ranges, plan, summary, validate_account
+from i18n import tr
 
 HELPER = "/usr/lib/nexora/install-helper"
 
@@ -13,7 +29,12 @@ class Installer(QWizard):
     def page_form(self, name):
         page = QWizardPage()
         page.setTitle(name)
-        layout = QFormLayout(page)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        body = QWidget()
+        scroll.setWidget(body)
+        QVBoxLayout(page).addWidget(scroll)
+        layout = QFormLayout(body)
         layout.setVerticalSpacing(12)
         self.addPage(page)
         return layout
@@ -38,7 +59,9 @@ class Installer(QWizard):
         self.running = False
         self.finished_ok = False
         form = self.page_form("Install NEXORA OS")
-        intro = QLabel("Try the desktop for as long as you like. Installation uses the packages on this medium. You will review the complete disk plan before writing anything.")
+        intro = QLabel(
+            "Try the desktop for as long as you like. Installation uses the packages on this medium. You will review the complete disk plan before writing anything."
+        )
         intro.setWordWrap(True)
         form.addRow(intro)
         self.lang = self.choices(LOCALES)
@@ -59,14 +82,22 @@ class Installer(QWizard):
         self.gap = QComboBox()
         self.start, self.extent = QSpinBox(), QSpinBox()
         for box in (self.start, self.extent):
-            box.setRange(0, 2**31-1)
+            box.setRange(0, 2**31 - 1)
             box.setSuffix(" MiB")
         self.enc = QCheckBox("Encrypt the new root partition with LUKS")
         self.passphrase = self.secret()
         self.again = self.secret()
-        for key, widget in [("Target disk", self.disk), ("Installation type", self.mode), ("Free region", self.gap),
-                            ("Start", self.start), ("Size", self.extent), ("Filesystem", self.fs),
-                            ("", self.enc), ("Disk passphrase", self.passphrase), ("Repeat passphrase", self.again)]:
+        for key, widget in [
+            ("Target disk", self.disk),
+            ("Installation type", self.mode),
+            ("Free region", self.gap),
+            ("Start", self.start),
+            ("Size", self.extent),
+            ("Filesystem", self.fs),
+            ("", self.enc),
+            ("Disk passphrase", self.passphrase),
+            ("Repeat passphrase", self.again),
+        ]:
             form.addRow(key, widget)
         self.inventory_message = QLabel()
         self.inventory_message.setWordWrap(True)
@@ -103,6 +134,28 @@ class Installer(QWizard):
         self.reboot.setEnabled(False)
         form.addRow(self.reboot)
         self.currentIdChanged.connect(self.page_changed)
+        self.lang.currentTextChanged.connect(self.translate_labels)
+        self.translate_labels()
+
+    def translate_labels(self):
+        locale = LOCALES[self.lang.currentText()]
+        for index in self.pageIds():
+            page = self.page(index)
+            source = page.property("originalTitle") or page.title()
+            page.setProperty("originalTitle", source)
+            page.setTitle(tr(source, locale))
+            for label in page.findChildren(QLabel):
+                source = label.property("originalLabel") or label.text()
+                label.setProperty("originalLabel", source)
+                label.setText(tr(source, locale))
+        for key, name in (
+            ("NextButton", "Next"),
+            ("BackButton", "Back"),
+            ("CancelButton", "Cancel"),
+            ("CommitButton", "Install NEXORA OS"),
+            ("FinishButton", "Finish"),
+        ):
+            self.setButtonText(getattr(QWizard.WizardButton, key), tr(name, locale))
 
     def page_changed(self, index):
         if index == 1:
@@ -110,12 +163,21 @@ class Installer(QWizard):
             self.inventory_message.setText("Reading disks…")
             self.reader = QProcess(self)
             self.reader.finished.connect(self.read_inventory)
-            self.reader.errorOccurred.connect(lambda _: self.inventory_message.setText("Could not start disk inspection"))
+            self.reader.errorOccurred.connect(
+                lambda _: self.inventory_message.setText("Could not start disk inspection")
+            )
             self.reader.start("pkexec", [HELPER, "list"])
         elif index == 3:
             disk = self.disk.currentData()
-            self.review.setPlainText(summary(disk, self.layout_plan()) + "\n\nAccount: " + self.user.text()
-                                    + "\nTime zone: " + self.zone.currentText() + "\n\nType INSTALL " + disk["path"])
+            self.review.setPlainText(
+                summary(disk, self.layout_plan())
+                + "\n\nAccount: "
+                + self.user.text()
+                + "\nTime zone: "
+                + self.zone.currentText()
+                + "\n\nType INSTALL "
+                + disk["path"]
+            )
             self.confirm.clear()
         elif index == 4:
             self.begin_install()
@@ -126,7 +188,7 @@ class Installer(QWizard):
             return
         self.disks = json.loads(bytes(self.reader.readAllStandardOutput()))
         for d in self.disks:
-            self.disk.addItem(f"{d['model']}  ·  {d['bytes']/2**30:.1f} GiB  ·  {d['path']}", d)
+            self.disk.addItem(f"{d['model']}  ·  {d['bytes'] / 2**30:.1f} GiB  ·  {d['path']}", d)
         self.regions()
 
     def regions(self):
@@ -138,7 +200,11 @@ class Installer(QWizard):
         if d:
             for lo, hi in free_ranges(d):
                 self.gap.addItem(f"{lo}–{hi} MiB", [lo, hi])
-        self.inventory_message.setText((d["blocked"] or "Existing partitions will be listed at review.") if d else "No eligible disk found.")
+        self.inventory_message.setText(
+            (d["blocked"] or "Existing partitions will be listed at review.")
+            if d
+            else "No eligible disk found."
+        )
 
     def select_gap(self):
         gap = self.gap.currentData()
@@ -148,17 +214,30 @@ class Installer(QWizard):
     def layout_plan(self):
         if not self.disk.currentData():
             raise ValueError("Select a disk")
-        return plan(self.disk.currentData(), ["free", "erase"][self.mode.currentIndex()], self.fs.currentText(),
-                    self.start.value(), self.extent.value(), self.enc.isChecked())
+        return plan(
+            self.disk.currentData(),
+            ["free", "erase"][self.mode.currentIndex()],
+            self.fs.currentText(),
+            self.start.value(),
+            self.extent.value(),
+            self.enc.isChecked(),
+        )
 
     def validateCurrentPage(self):
         try:
             if self.currentId() == 1:
                 self.layout_plan()
-                if self.enc.isChecked() and (len(self.passphrase.text()) < 12 or self.passphrase.text() != self.again.text()):
+                if self.enc.isChecked() and (
+                    len(self.passphrase.text()) < 12 or self.passphrase.text() != self.again.text()
+                ):
                     raise ValueError("Enter matching disk passphrases of at least 12 characters")
             if self.currentId() == 2:
-                validate_account(self.user.text(), self.password.text(), LOCALES[self.lang.currentText()], self.keys.currentText())
+                validate_account(
+                    self.user.text(),
+                    self.password.text(),
+                    LOCALES[self.lang.currentText()],
+                    self.keys.currentText(),
+                )
                 if self.password.text() != self.repeat.text():
                     raise ValueError("Passwords differ")
             if self.currentId() == 3 and self.confirm.text() != "INSTALL " + self.disk.currentData()["path"]:
@@ -172,14 +251,28 @@ class Installer(QWizard):
         self.running = True
         self.button(QWizard.WizardButton.CancelButton).setEnabled(False)
         self.button(QWizard.WizardButton.FinishButton).setEnabled(False)
-        request = dict(device=fingerprint(self.disk.currentData()), mode=["free","erase"][self.mode.currentIndex()],
-                       fs=self.fs.currentText(), start=self.start.value(), extent=self.extent.value(),
-                       encrypted=self.enc.isChecked(), passphrase=self.passphrase.text(), username=self.user.text(),
-                       password=self.password.text(), confirmation=self.confirm.text(), timezone=self.zone.currentText(),
-                       keymap=self.keys.currentText(), locale=LOCALES[self.lang.currentText()])
+        request = dict(
+            device=fingerprint(self.disk.currentData()),
+            mode=["free", "erase"][self.mode.currentIndex()],
+            fs=self.fs.currentText(),
+            start=self.start.value(),
+            extent=self.extent.value(),
+            encrypted=self.enc.isChecked(),
+            passphrase=self.passphrase.text(),
+            username=self.user.text(),
+            password=self.password.text(),
+            confirmation=self.confirm.text(),
+            timezone=self.zone.currentText(),
+            keymap=self.keys.currentText(),
+            locale=LOCALES[self.lang.currentText()],
+        )
         self.job = QProcess(self)
         self.job.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.job.readyReadStandardOutput.connect(lambda: self.progress.appendPlainText(bytes(self.job.readAllStandardOutput()).decode(errors="replace").rstrip()))
+        self.job.readyReadStandardOutput.connect(
+            lambda: self.progress.appendPlainText(
+                bytes(self.job.readAllStandardOutput()).decode(errors="replace").rstrip()
+            )
+        )
         self.job.finished.connect(lambda code, _: self.done_install(code == 0))
         self.job.errorOccurred.connect(lambda _: self.done_install(False))
         self.job.start("pkexec", [HELPER, "install"])
@@ -191,8 +284,11 @@ class Installer(QWizard):
     def done_install(self, success):
         self.running = False
         self.finished_ok = success
-        self.progress.appendPlainText("Complete. Remove the installation medium on restart." if success else
-            "Installation failed. Review the log above. The target may be partially installed. Restart the live environment before retrying.")
+        self.progress.appendPlainText(
+            "Complete. Remove the installation medium on restart."
+            if success
+            else "Installation failed. Review the log above. The target may be partially installed. Restart the live environment before retrying."
+        )
         self.button(QWizard.WizardButton.FinishButton).setEnabled(True)
         self.reboot.setEnabled(success)
 

@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 set -eu
+if [[ ${1:-} == reload ]]; then
+    # During initial parsing the session services have not started yet.
+    [[ -f $XDG_RUNTIME_DIR/nexora-ready-$HYPRLAND_INSTANCE_SIGNATURE ]] || exit 0
+    python /usr/lib/nexora/sensors.py switches
+    exec nexora-action apply
+fi
 if [[ ${1:-} != start ]]; then
     config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
     mkdir -p "$config"
@@ -8,16 +14,19 @@ if [[ ${1:-} != start ]]; then
     done
     export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland
     export XDG_SESSION_TYPE=wayland
+    if grep -qw nexora.software=1 /proc/cmdline; then export LIBGL_ALWAYS_SOFTWARE=true; fi
     exec start-hyprland
 fi
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE
 systemctl --user start hyprpolkitagent.service
 nexora-action apply
-nwg-dock-hyprland -d -c 'wofi --show drun' &
+nwg-dock-hyprland -d -c 'nexora-action launcher' &
 swaync &
+nm-applet --indicator &
 squeekboard &
 wl-paste --type text --watch cliphist store &
 python /usr/lib/nexora/sensors.py &
+touch "$XDG_RUNTIME_DIR/nexora-ready-$HYPRLAND_INSTANCE_SIGNATURE"
 if [[ ! -d /usr/share/nexora-media ]]; then
     hypridle &
     pw-play /usr/share/sounds/nexora/login.wav &

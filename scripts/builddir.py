@@ -1,4 +1,5 @@
 """Create and clean only this checkout's build tree."""
+
 import os
 from pathlib import Path
 import shutil
@@ -22,6 +23,7 @@ def manage(root, action):
     if action == "clean":
         if os.name == "posix":
             import re
+
             mounts = Path("/proc/self/mountinfo").read_text().splitlines()
             for entry in mounts:
                 location = Path(re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), entry.split()[4]))

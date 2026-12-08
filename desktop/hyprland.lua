@@ -4,6 +4,7 @@ hl.config({
         col={active_border="rgba(84cfb9ff)", inactive_border="rgba(375358bb)"}},
     decoration={rounding=12, blur={enabled=true, size=3, passes=1}, shadow={enabled=false}},
     animations={enabled=true}, input={touchpad={natural_scroll=true}},
+    gestures={workspace_swipe_touch=true},
     misc={disable_hyprland_logo=true, disable_splash_rendering=true}
 })
 hl.gesture({fingers=3, direction="horizontal", action="workspace"})
@@ -11,7 +12,7 @@ local function command(key, shell)
     hl.bind(key, hl.dsp.exec_cmd(shell))
 end
 command("SUPER + Return", "foot")
-command("SUPER + Space", "wofi --show drun")
+command("SUPER + Space", "nexora-action launcher")
 command("SUPER + E", "thunar")
 command("SUPER + comma", "nexora control-center")
 command("SUPER + V", "nexora-action clipboard")
@@ -36,3 +37,15 @@ for i=1,9 do
     hl.bind("SUPER + SHIFT + "..i, hl.dsp.window.move({workspace=i}))
 end
 hl.on("hyprland.start", function() hl.exec_cmd("nexora-session start") end)
+local actions = {browser="firefox", files="thunar", terminal="foot", settings="nexora control-center",
+                 keyboard="nexora-action keyboard", screenshot="nexora-action screenshot"}
+local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+local shortcuts = io.open(config .. "/nexora/shortcuts","r")
+if shortcuts then
+    for line in shortcuts:lines() do
+        local action, key = line:match("^(%a+) ([A-Z])$")
+        if action and actions[action] then command("SUPER + ALT + " .. key, actions[action]) end
+    end
+    shortcuts:close()
+end
+hl.on("config.reloaded",function() hl.exec_cmd("nexora-session reload") end)

@@ -15,4 +15,4 @@ release:
 vm:
 	bash scripts/vm.sh
 clean:
-	python3 scripts/builddir.py clean
+	sudo python3 scripts/builddir.py clean

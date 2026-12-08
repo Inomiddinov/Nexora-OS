@@ -8,5 +8,7 @@ nvme-cli
 smartmontools
 testdisk
 ntfs-3g
+ntfsprogs
+mtools
 gparted
 xorg-xinit

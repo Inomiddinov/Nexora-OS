@@ -7,7 +7,7 @@ die() { echo "$*" >&2; exit 1; }
 [[ $EUID != 0 ]] || die 'Use a regular build user with sudo in the disposable guest.'
 action=${1:?setup, packages, iso or release}
 if [[ $action == setup ]]; then
-    exec sudo pacman -Syu --needed base-devel archiso arch-install-scripts squashfs-tools grub dosfstools mtools libisoburn python git gnupg qemu-desktop edk2-ovmf
+    exec sudo pacman -Syu --needed base-devel archiso arch-install-scripts squashfs-tools grub dosfstools mtools libisoburn python python-pyqt6 python-psutil git gnupg qemu-desktop edk2-ovmf
 fi
 python3 scripts/builddir.py init
 version=$(cat VERSION)
@@ -36,6 +36,7 @@ fi
 [[ $(pacman -Q archiso | cut -d' ' -f2) == 92-* ]] || die 'This profile is validated against archiso 92. Use the documented build guest snapshot.'
 profile="$work/profile"
 cp -a archiso "$profile"
+cp branding/grub/theme.txt "$profile/grub/theme.txt"
 cp VERSION "$profile"
 overlay="$profile/airootfs"
 cp -a "$pkg/tree" "$overlay"
@@ -60,9 +61,11 @@ cp "${archive[0]}" "$media/"
 # Short-lived build identity signs only the distribution package. Never use the operator's GPG home.
 export GNUPGHOME="$work/signing"
 install -d -m700 "$GNUPGHOME"
-gpg --batch --passphrase '' --quick-generate-key 'NEXORA image-local package signer' ed25519 sign 0
+gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'NEXORA image-local package signer' ed25519 sign 0
 gpg --batch --detach-sign "$media/$(basename "${archive[0]}")"
 gpg --batch --export > "$media/build-key.gpg"
+build_fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10;exit}')
+gpg --batch --yes --delete-secret-keys "$build_fingerprint"
 gpgconf --kill gpg-agent
 unset GNUPGHOME
 sudo mkarchiso -v -w "$work/archiso-work" -o "$work/output" "$profile"

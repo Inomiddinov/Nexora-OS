@@ -1,4 +1,5 @@
 """Build an offline mirror from exactly the archives that pacman verified."""
+
 import hashlib
 import json
 from pathlib import Path
@@ -23,6 +24,7 @@ def entries(database):
 def assemble(root, db, cache, media):
     snapshot = json.loads((root / "configs/snapshot.json").read_text())
     available = {}
+    sums = []
     for repo, expected in snapshot["databases"].items():
         source = db / "sync" / (repo + ".db")
         if digest(source) != expected:
@@ -30,6 +32,7 @@ def assemble(root, db, cache, media):
         dest = media / repo
         dest.mkdir(parents=True)
         shutil.copyfile(source, dest / source.name)
+        sums.append(f"{expected}  {repo}/{source.name}")
         for entry in entries(source):
             available[entry["%FILENAME%"]] = (dest, entry)
     manifest = []
@@ -40,10 +43,12 @@ def assemble(root, db, cache, media):
         if not entry.get("%PGPSIG%") or digest(path) != entry["%SHA256SUM%"]:
             raise ValueError(f"Signature metadata or checksum missing for {path.name}")
         shutil.copyfile(path, dest / path.name)
+        sums.append(f"{entry['%SHA256SUM%']}  {dest.name}/{path.name}")
         manifest.append(f"{entry['%NAME%']} {entry['%VERSION%']}")
     if not manifest:
         raise ValueError("Empty offline package set")
     (media / "packages.txt").write_text("\n".join(sorted(manifest)) + "\n")
+    (media / "SHA256SUMS").write_text("\n".join(sums) + "\n")
 
 
 if __name__ == "__main__":
