@@ -1,0 +1,68 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 36,
+  "spacing": 6,
+  "modules-left": [
+    "custom/launch",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "tray",
+    "network",
+    "wireplumber",
+    "backlight",
+    "battery",
+    "custom/alerts",
+    "custom/control",
+    "custom/power"
+  ],
+  "custom/launch": {
+    "format": "NEXORA",
+    "on-click": "wofi --show drun"
+  },
+  "hyprland/workspaces": {
+    "on-click": "activate",
+    "persistent-workspaces": {
+      "*": 3
+    }
+  },
+  "clock": {
+    "format": "{:%a  %d %b   %H:%M}",
+    "on-click": "nexora calendar"
+  },
+  "network": {
+    "format-wifi": "{signalStrength}% Wi-Fi",
+    "format-ethernet": "LAN",
+    "format-disconnected": "Offline",
+    "on-click": "nm-connection-editor"
+  },
+  "wireplumber": {
+    "format": "Vol {volume}%",
+    "format-muted": "Muted",
+    "on-click": "pavucontrol"
+  },
+  "backlight": {
+    "format": "☀ {percent}%",
+    "on-click": "nexora control-center"
+  },
+  "battery": {
+    "format": "{capacity}%",
+    "on-click": "nexora system-monitor"
+  },
+  "custom/alerts": {
+    "format": "Inbox",
+    "on-click": "swaync-client -t"
+  },
+  "custom/control": {
+    "format": "Settings",
+    "on-click": "nexora control-center"
+  },
+  "custom/power": {
+    "format": "Power",
+    "on-click": "nexora power"
+  }
+}

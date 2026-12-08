@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+target="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+mkdir -p "$target"
+backup=$(mktemp -d "$target/backup.XXXXXXXX")
+for file in hyprland.lua hypridle.conf hyprlock.conf; do
+    [[ ! -e $target/$file ]] || cp -p "$target/$file" "$backup/"
+    install -m644 "/usr/share/nexora/$file" "$target/$file"
+done
+printf 'Previous configuration: %s\n' "$backup"
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then hyprctl reload; fi

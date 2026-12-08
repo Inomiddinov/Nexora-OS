@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -eu
+if [[ ${1:-} != start ]]; then
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+    mkdir -p "$config"
+    for file in hyprland.lua hyprlock.conf hypridle.conf; do
+        [[ -e $config/$file ]] || cp "/usr/share/nexora/$file" "$config/$file"
+    done
+    export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland
+    export XDG_SESSION_TYPE=wayland
+    exec start-hyprland
+fi
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE
+systemctl --user start hyprpolkitagent.service
+nexora-action apply
+nwg-dock-hyprland -d -c 'wofi --show drun' &
+swaync &
+squeekboard &
+wl-paste --type text --watch cliphist store &
+python /usr/lib/nexora/sensors.py &
+if [[ ! -d /usr/share/nexora-media ]]; then
+    hypridle &
+    pw-play /usr/share/sounds/nexora/login.wav &
+fi
+if grep -qw nexora.install=1 /proc/cmdline && [[ -x /usr/bin/nexora-install ]]; then
+    nexora-install &
+elif [[ ! -e ${XDG_STATE_HOME:-$HOME/.local/state}/nexora/introduced ]]; then
+    nexora welcome &
+fi
+wait

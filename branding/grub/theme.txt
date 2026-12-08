@@ -1,0 +1,19 @@
+title-text: "NEXORA OS"
+desktop-color: "#102329"
+title-color: "#c3efe0"
++ boot_menu {
+    left = 18%
+    top = 32%
+    width = 64%
+    height = 42%
+    item_height = 42
+    item_spacing = 8
+    item_color = "#a9bebb"
+    selected_item_color = "#ffffff"
+}
++ label {
+    top = 86%
+    left = 18%
+    text = "Enter to boot   ·   E to edit"
+    color = "#b0c9c0"
+}

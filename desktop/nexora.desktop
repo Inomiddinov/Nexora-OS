@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=NEXORA
+Comment=NEXORA Wayland desktop
+Exec=nexora-session
+Type=Application
+DesktopNames=Hyprland

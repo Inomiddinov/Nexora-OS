@@ -1,0 +1,6 @@
+* { font-family: "Noto Sans", sans-serif; font-size: 13px; }
+window#waybar { background: rgba(16,34,39,.96); color: #e3eee7; }
+#custom-launch { color: #a8decd; font-weight: bold; letter-spacing: 2px; }
+#clock, #custom-launch, #network, #battery, #backlight, #wireplumber, #custom-alerts, #custom-control, #custom-power { padding: 0 8px; }
+#workspaces button { color: #afc1b9; border-bottom: 2px solid transparent; transition: background-color .15s; }
+#workspaces button.active { color: #d3f5e3; border-bottom-color: #8ed1bf; }

@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=NEXORA
+Description=Estuary sign in
+Type=sddm-theme
+MainScript=Main.qml
+Theme-Id=nexora
+Theme-API=2.0
+QtVersion=6
