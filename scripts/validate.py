@@ -95,8 +95,9 @@ def validate(databases=None):
                 )
                 assert all(
                     q.startswith(("/etc/systemd/system/", "/usr/lib/systemd/system/"))
-                    for q in declared.values()
+                    for name, q in declared.items() if name.startswith("etc/systemd/system/")
                 )
+                assert declared["etc/localtime"] == "/usr/share/zoneinfo/UTC"
             print("Live files staged; systemd symlink declarations checked without Windows link privileges")
         else:
             stage("live", target)

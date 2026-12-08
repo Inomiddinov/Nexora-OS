@@ -49,7 +49,7 @@ def windows_evidence(parts):
 
 def inventory(probe_os=False):
     fields = "PATH,TYPE,MODEL,SERIAL,WWN,SIZE,LOG-SEC,RO,RM,TRAN,MOUNTPOINTS,FSTYPE,PTTYPE,MAJ:MIN"
-    nodes = json.loads(output("lsblk", "-bJTo", fields))["blockdevices"]
+    nodes = json.loads(output("lsblk", "--bytes", "--json", "--tree", "--output", fields))["blockdevices"]
 
     def busy(node):
         return (

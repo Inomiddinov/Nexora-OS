@@ -129,6 +129,7 @@ main()
         )
         write("etc/hostname", "nexora-live")
         write("etc/locale.conf", "LANG=C.UTF-8")
+        path("etc/localtime").symlink_to("/usr/share/zoneinfo/UTC")
         write(
             "etc/sddm.conf.d/90-nexora-live.conf",
             "[Autologin]\nUser=live\nSession=nexora.desktop\nRelogin=false",
