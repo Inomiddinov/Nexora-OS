@@ -1,5 +1,6 @@
 """Build an offline mirror from exactly the archives that pacman verified."""
 
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -44,6 +45,9 @@ def assemble(root, db, cache, media):
             raise ValueError(f"Signature metadata or checksum missing for {path.name}")
         shutil.copyfile(path, dest / path.name)
         sums.append(f"{entry['%SHA256SUM%']}  {dest.name}/{path.name}")
+        signature = dest / (path.name + ".sig")
+        signature.write_bytes(base64.b64decode(entry["%PGPSIG%"], validate=True))
+        sums.append(f"{digest(signature)}  {dest.name}/{signature.name}")
         manifest.append(f"{entry['%NAME%']} {entry['%VERSION%']}")
     if not manifest:
         raise ValueError("Empty offline package set")

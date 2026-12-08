@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ class OfflineTests(unittest.TestCase):
         pkg.write_bytes(b"simulated package archive")
         raw = f"%NAME%\ndemo\n\n%VERSION%\n1-1\n\n%FILENAME%\n{pkg.name}\n\n%SHA256SUM%\n{digest(pkg)}\n"
         if signed:
-            raw += "\n%PGPSIG%\nfixture-metadata\n"
+            raw += "\n%PGPSIG%\n" + base64.b64encode(b"fixture signature").decode() + "\n"
         raw = raw.encode()
         database = db / "sync/core.db"
         with tarfile.open(database, "w:gz") as archive:
@@ -36,6 +37,9 @@ class OfflineTests(unittest.TestCase):
             db, cache, media, pkg = self.fixture(base)
             assemble(base, db, cache, media)
             self.assertEqual((media / "core" / pkg.name).read_bytes(), pkg.read_bytes())
+            signature = media / "core" / (pkg.name + ".sig")
+            self.assertEqual(signature.read_bytes(), b"fixture signature")
+            self.assertIn(f"{digest(signature)}  core/{signature.name}\n", (media / "SHA256SUMS").read_text())
             self.assertEqual((media / "packages.txt").read_text(), "demo 1-1\n")
 
     def test_tampered_archive_and_missing_signature_rejected(self):
