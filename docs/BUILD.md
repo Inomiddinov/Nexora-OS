@@ -39,6 +39,8 @@ make release
 
 ## Outputs and cleanup
 
+Set `NEXORA_SNAPSHOT_MIRROR` to the base URL of a local copy of the pinned archive to reuse downloads across guest builds. It must serve the dated core and extra databases and their packages under `$repo/os/x86_64/`. The build checks the database hashes and package signatures and falls back to the dated Arch archive for missing files.
+
 A successful build writes `releases/0.1.0-dev/nexora-os-x86_64.iso`, `SHA256SUMS`, `live-packages.txt`, `offline-packages.txt`, `build.log`, `source-commit.txt`, `VERSION` and `CHANGELOG.md`. Full logs, package archives and intermediate files are under `build/run.*/` even when a build fails. `make release` checks the bundle. It does not publish it. Keep a candidate separate from a release that has passed the [QA matrix](QA.md).
 
 `make clean` checks the checkout marker and mount table before removing the project build tree. Export any disposable test disks you need first. Release bundles live outside the build tree.

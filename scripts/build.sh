@@ -47,7 +47,11 @@ printf '[options]\nArchitecture = auto\nSigLevel = Required DatabaseOptional\nPa
 # Let mkarchiso reuse the exact archives downloaded for the offline installation.
 printf 'CacheDir = %s\n' "$work/cache" >> "$profile/pacman.conf"
 for repo in core extra; do
-    printf '\n[%s]\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$repo" "$snapshot" >> "$profile/pacman.conf"
+    printf '\n[%s]\n' "$repo" >> "$profile/pacman.conf"
+    if [[ -n ${NEXORA_SNAPSHOT_MIRROR:-} ]]; then
+        printf 'Server = %s/$repo/os/$arch\n' "${NEXORA_SNAPSHOT_MIRROR%/}" >> "$profile/pacman.conf"
+    fi
+    printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$snapshot" >> "$profile/pacman.conf"
 done
 mkdir -p "$work/db/local" "$work/cache" "$work/empty"
 chmod 755 "$work" "$work/cache"
