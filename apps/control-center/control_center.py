@@ -1,5 +1,6 @@
 from pathlib import Path
 from PyQt6.QtWidgets import QComboBox
+from i18n import tr
 from settings import read
 from shortcuts import change
 
@@ -27,11 +28,12 @@ def build(w):
         w.button(name, lambda a=op: w.run(["nexora-action", a]), row)
     w.button("Toggle touchscreen edge swipe", lambda: w.run(["nexora-action", "edge-swipe"]))
     scale = QComboBox()
-    scale.addItems(["auto", "1", "1.25", "1.5", "2"])
-    scale.setCurrentText(read()["scale"])
+    for value in ("auto", "1", "1.25", "1.5", "2"):
+        scale.addItem(tr(value), value)
+    scale.setCurrentIndex(scale.findData(read()["scale"]))
     row = w.row()
     row.addWidget(scale)
-    w.button("Apply display scale", lambda: w.run(["nexora-action", "scale", scale.currentText()]), row)
+    w.button("Apply display scale", lambda: w.run(["nexora-action", "scale", scale.currentData()]), row)
     w.label("Power profile")
     row = w.row()
     for name in ("power-saver", "balanced", "performance"):

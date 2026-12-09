@@ -80,3 +80,58 @@ class NativeWindows(unittest.TestCase):
             w.reject()
             begin.assert_not_called()
             self.assertFalse(w.isVisible())
+
+    def test_installer_language_switch_preserves_layout_and_confirmation(self):
+        from gui import Installer
+        from planner import LOCALES
+        from test_planner import disk
+        from i18n import tr
+
+        with patch.object(Installer, "page_changed"):
+            w = Installer()
+            w.disk.addItem("fixture", disk())
+            w.mode.setCurrentIndex(1)
+            w.fs.setCurrentText("ext4")
+            baseline = w.layout_plan()
+            for language in ("Русский", "O‘zbekcha", "English"):
+                w.lang.setCurrentText(language)
+                locale = LOCALES[language]
+                self.assertEqual(w.mode.currentText(), tr("Erase entire disk", locale))
+                self.assertEqual(w.enc.text(), tr("Encrypt the new root partition with LUKS", locale))
+                self.assertEqual(w.windowTitle(), tr("Install NEXORA OS", locale))
+                self.assertEqual(w.layout_plan(), baseline)
+                self.assertIn("INSTALL /dev/vda", tr("Type {confirmation}", locale).format(confirmation="INSTALL /dev/vda"))
+            w.close()
+
+    def test_localized_appearance_keeps_canonical_values(self):
+        from PyQt6.QtWidgets import QComboBox
+        from ui import Window
+        from settings import DEFAULTS
+        from i18n import tr
+
+        for locale in ("uz_UZ", "ru_RU"):
+            with patch.dict(os.environ, LC_ALL=locale), patch("rice_manager.read", return_value=DEFAULTS.copy()):
+                w = Window("rice-manager")
+                for value in ("Estuary", "dark", "balanced"):
+                    box = next(b for b in w.findChildren(QComboBox) if b.findData(value) >= 0)
+                    self.assertEqual(box.currentText(), tr(value))
+                    self.assertEqual(box.currentData(), value)
+                w.close()
+
+    def test_all_seven_apps_render_translated_controls(self):
+        from PyQt6.QtWidgets import QAbstractButton, QLabel
+        from i18n import TEXT, tr
+        from ui import TITLES, Window
+
+        for locale in ("uz_UZ", "ru_RU"):
+            with patch.dict(os.environ, LC_ALL=locale):
+                for key in ("welcome", "control-center", "store", "rice-manager", "system-monitor",
+                            "recovery", "update-manager"):
+                    with self.subTest(locale=locale, window=key):
+                        w = Window(key)
+                        self.assertEqual(w.windowTitle(), "NEXORA " + tr(TITLES[key]))
+                        for widget in (*w.findChildren(QAbstractButton), *w.findChildren(QLabel)):
+                            text = widget.text()
+                            if text in TEXT:
+                                self.assertEqual(text, tr(text))
+                        w.close()

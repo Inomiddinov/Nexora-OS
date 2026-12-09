@@ -19,6 +19,13 @@ def switches():
 
 def main():
     switches()
+    probe = sp.run(
+        ["busctl", "--system", "--timeout=4", "get-property", "net.hadess.SensorProxy",
+         "/net/hadess/SensorProxy", "net.hadess.SensorProxy", "HasAccelerometer"],
+        capture_output=True, text=True,
+    )
+    if probe.returncode or probe.stdout.strip() != "b true":
+        return
     values = {"normal": "0", "bottom-up": "2", "left-up": "1", "right-up": "3"}
     with sp.Popen(["stdbuf", "-oL", "monitor-sensor", "--accel"], text=True, stdout=sp.PIPE) as proc:
         for line in proc.stdout:

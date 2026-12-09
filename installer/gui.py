@@ -137,14 +137,22 @@ class Installer(QWizard):
         self.lang.currentTextChanged.connect(self.translate_labels)
         self.translate_labels()
 
+    def translate(self, text):
+        return tr(text, LOCALES[self.lang.currentText()])
+
     def translate_labels(self):
         locale = LOCALES[self.lang.currentText()]
+        self.setWindowTitle(self.translate("Install NEXORA OS"))
+        for i, title in enumerate(("Use unallocated GPT space", "Erase entire disk")):
+            self.mode.setItemText(i, self.translate(title))
         for index in self.pageIds():
             page = self.page(index)
             source = page.property("originalTitle") or page.title()
             page.setProperty("originalTitle", source)
             page.setTitle(tr(source, locale))
-            for label in page.findChildren(QLabel):
+            for label in (*page.findChildren(QLabel), *page.findChildren(QCheckBox), *page.findChildren(QPushButton)):
+                if label is self.inventory_message:
+                    continue
                 source = label.property("originalLabel") or label.text()
                 label.setProperty("originalLabel", source)
                 label.setText(tr(source, locale))
@@ -160,23 +168,20 @@ class Installer(QWizard):
     def page_changed(self, index):
         if index == 1:
             self.disk.clear()
-            self.inventory_message.setText("Reading disks…")
+            self.inventory_message.setText(self.translate("Reading disks…"))
             self.reader = QProcess(self)
             self.reader.finished.connect(self.read_inventory)
             self.reader.errorOccurred.connect(
-                lambda _: self.inventory_message.setText("Could not start disk inspection")
+                lambda _: self.inventory_message.setText(self.translate("Could not start disk inspection"))
             )
             self.reader.start("pkexec", [HELPER, "list"])
         elif index == 3:
             disk = self.disk.currentData()
             self.review.setPlainText(
-                summary(disk, self.layout_plan())
-                + "\n\nAccount: "
-                + self.user.text()
-                + "\nTime zone: "
-                + self.zone.currentText()
-                + "\n\nType INSTALL "
-                + disk["path"]
+                summary(disk, self.layout_plan(), self.translate)
+                + "\n\n" + self.translate("Account: {name}").format(name=self.user.text())
+                + "\n" + self.translate("Time zone: {zone}").format(zone=self.zone.currentText())
+                + "\n\n" + self.translate("Type {confirmation}").format(confirmation="INSTALL " + disk["path"])
             )
             self.confirm.clear()
         elif index == 4:
@@ -201,9 +206,9 @@ class Installer(QWizard):
             for lo, hi in free_ranges(d):
                 self.gap.addItem(f"{lo}–{hi} MiB", [lo, hi])
         self.inventory_message.setText(
-            (d["blocked"] or "Existing partitions will be listed at review.")
+            self.translate(d["blocked"] or "Existing partitions will be listed at review.")
             if d
-            else "No eligible disk found."
+            else self.translate("No eligible disk found.")
         )
 
     def select_gap(self):
@@ -244,7 +249,7 @@ class Installer(QWizard):
                 raise ValueError("Enter the exact confirmation displayed above")
             return not self.running
         except ValueError as error:
-            QMessageBox.warning(self, "Review your choices", str(error))
+            QMessageBox.warning(self, self.translate("Review your choices"), self.translate(str(error)))
             return False
 
     def begin_install(self):
@@ -285,9 +290,9 @@ class Installer(QWizard):
         self.running = False
         self.finished_ok = success
         self.progress.appendPlainText(
-            "Complete. Remove the installation medium on restart."
+            self.translate("Complete. Remove the installation medium on restart.")
             if success
-            else "Installation failed. Review the log above. The target may be partially installed. Restart the live environment before retrying."
+            else self.translate("Installation failed. Review the log above. The target may be partially installed. Restart the live environment before retrying.")
         )
         self.button(QWizard.WizardButton.FinishButton).setEnabled(True)
         self.reboot.setEnabled(success)

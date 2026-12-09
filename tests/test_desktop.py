@@ -11,6 +11,35 @@ from settings import DEFAULTS
 
 
 class DisplayTests(unittest.TestCase):
+    def test_tablet_panel_exposes_keyboard_and_current_rotation_action(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder, patch.object(actions, "ROOT", Path(folder)), patch.object(
+            actions, "ASSETS", ROOT / "desktop"
+        ), patch.object(actions.sp, "run"), patch.object(actions, "call"):
+            for locked, label in ((False, "Lock rotation"), (True, "Unlock rotation")):
+                actions.panel({**DEFAULTS, "tablet": True, "rotation_lock": locked})
+                cfg = json.loads((Path(folder) / "panel.json").read_text())
+                self.assertGreaterEqual(cfg["height"], 48)
+                self.assertIn("custom/keyboard", cfg["modules-right"])
+                self.assertEqual(cfg["custom/keyboard"]["on-click"], "nexora-action keyboard")
+                self.assertEqual(cfg["custom/rotation"]["format"], actions.tr(label))
+            actions.panel(DEFAULTS)
+            self.assertEqual(json.loads((Path(folder) / "panel.json").read_text()), json.loads(
+                (ROOT / "desktop/waybar.json").read_text()
+            ))
+
+    def test_no_accelerometer_keeps_switches_and_manual_rotation_available(self):
+        sys.path.insert(0, str(ROOT / "tablet-mode"))
+        import sensors
+        from subprocess import CompletedProcess
+
+        for result in (CompletedProcess([], 0, "b false"), CompletedProcess([], 1, "")):
+            with patch.object(sensors, "switches") as switches, patch.object(
+                sensors.sp, "run", return_value=result
+            ), patch.object(sensors.sp, "Popen") as monitor:
+                sensors.main()
+                switches.assert_called_once()
+                monitor.assert_not_called()
     def test_rotated_internal_panel_and_touch_get_same_transform(self):
         monitors = [{"name": "HDMI-A-1"}, {"name": "eDP-1"}]
         with (

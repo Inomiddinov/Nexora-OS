@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from i18n import tr
 
 ROOT = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "nexora"
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "nexora"
@@ -37,7 +38,7 @@ def validate(data):
     result = {**DEFAULTS, **data}
     for key, value in result.items():
         if type(value) is not type(DEFAULTS[key]) or (key in CHOICES and value not in CHOICES[key]):
-            raise ValueError(f"Invalid setting: {key}")
+            raise ValueError(tr("Invalid setting: {key}").format(key=key))
     return result
 
 

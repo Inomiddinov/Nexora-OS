@@ -99,28 +99,32 @@ def plan(disk, mode, filesystem, start, extent, encrypted):
     return layout
 
 
-def summary(disk, layout):
+def summary(disk, layout, translate=str):
     mod = layout["device_modifications"][0]
     lines = [
         f"{disk['model']}  ·  {disk['bytes'] / (1 << 30):.1f} GiB  ·  {disk['path']}",
-        f"Serial {disk['serial'] or 'unavailable'}",
-        "Replace partition table with GPT. All existing data will be lost."
+        translate("Serial {serial}").format(serial=disk["serial"] or translate("unavailable")),
+        translate("Replace partition table with GPT. All existing data will be lost.")
         if mod["wipe"]
-        else "Add two partitions in unallocated space. Keep existing partitions.",
+        else translate("Add two partitions in unallocated space. Keep existing partitions."),
     ]
     for p in disk["parts"]:
         kind = p["type"].lower()
         info = "EFI System" if kind == ESP else ("Windows-compatible" if kind in WINDOWS else kind)
         verb = "Erase" if mod["wipe"] else "Keep"
-        lines.append(f"{verb} {p['node']}  ·  {p['size'] * disk['sector'] / MIB:.0f} MiB  ·  {info}")
-    lines.extend(disk.get("detected", []))
+        lines.append(f"{translate(verb)} {p['node']}  ·  {p['size'] * disk['sector'] / MIB:.0f} MiB  ·  {translate(info)}")
+    for finding in disk.get("detected", []):
+        prefix, _, node = finding.rpartition(" on ")
+        lines.append(translate(prefix + " on {node}").format(node=node) if node else finding)
     for p in mod["partitions"]:
         lines.append(
-            f"Create and format {p['fs_type']} at {p['start']['value']} MiB, size {p['size']['value']} MiB"
+            translate("Create and format {fs} at {start} MiB, size {size} MiB").format(
+                fs=p["fs_type"], start=p["start"]["value"], size=p["size"]["value"]
+            )
         )
     if "disk_encryption" in layout:
-        lines.append("Encrypt the new root partition with LUKS. The EFI partition is unencrypted.")
-    lines.append("Install GRUB on the new EFI partition and register a UEFI boot entry.")
+        lines.append(translate("Encrypt the new root partition with LUKS. The EFI partition is unencrypted."))
+    lines.append(translate("Install GRUB on the new EFI partition and register a UEFI boot entry."))
     return "\n".join(lines)
 
 

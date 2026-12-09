@@ -2,6 +2,7 @@ from pathlib import Path
 import platform
 import time
 import psutil
+from i18n import tr
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QPlainTextEdit
 
@@ -31,11 +32,11 @@ def build(w):
             v.current for k, vs in temps.items() if k in ("coretemp", "k10temp", "cpu_thermal") for v in vs
         ]
         values.setText(
-            f"{platform.machine()}  ·  Kernel {platform.release()}\nCPU {psutil.cpu_percent():.0f}%   ·   "
+            f"{platform.machine()}  ·  {tr('Kernel')} {platform.release()}\nCPU {psutil.cpu_percent():.0f}%   ·   "
             f"RAM {(memory.total - memory.available) / 2**30:.2f} / {memory.total / 2**30:.2f} GiB\n"
-            f"Root disk {disk.percent}% used   ·   Network ↓ {rx:.0f} / ↑ {tx:.0f} KiB/s\n"
-            f"Graphics {', '.join(gpu) or 'unreported'}   ·   Battery {str(round(battery.percent)) + '%' if battery else 'unreported'}"
-            f"   ·   CPU temperature {str(round(max(cpu_temps))) + ' °C' if cpu_temps else 'unreported'}"
+            f"{tr('Root disk')} {disk.percent}% {tr('used')}   ·   {tr('Network')} ↓ {rx:.0f} / ↑ {tx:.0f} KiB/s\n"
+            f"{tr('Graphics')} {', '.join(gpu) or tr('unreported')}   ·   {tr('Battery')} {str(round(battery.percent)) + '%' if battery else tr('unreported')}"
+            f"   ·   {tr('CPU temperature')} {str(round(max(cpu_temps))) + ' °C' if cpu_temps else tr('unreported')}"
         )
         procs = [
             (p.info["memory_info"].rss, p.pid, p.info["name"] or "?")

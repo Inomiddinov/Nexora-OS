@@ -6,6 +6,7 @@ import re
 import subprocess as sp
 import sys
 from settings import ROOT, edit, read
+from i18n import tr
 
 ASSETS = Path("/usr/share/nexora")
 WALLS = Path("/usr/share/backgrounds/nexora")
@@ -33,13 +34,20 @@ def panel(data):
     if data["theme"] == "light":
         style += "\nwindow#waybar { background: #e5ece2; color: #1a3337; } #custom-launch, #workspaces button { color: #244844; }"
     if tablet:
-        style += "\nbutton, #custom-control, #custom-power, #custom-alerts, #custom-launch { min-height: 48px; padding: 0 12px; }"
+        style += "\nbutton, #custom-control, #custom-launch, #custom-laptop, #custom-keyboard, #custom-rotation { min-height: 48px; padding: 0 10px; }"
     (ROOT / "panel.css").write_text(style)
     config = json.loads((ASSETS / "waybar.json").read_text())
     if tablet:
         config["layer"] = "overlay"
-        config["modules-left"].insert(0, "custom/laptop")
-        config["custom/laptop"] = {"format": "Laptop", "on-click": "nexora-action laptop"}
+        config["height"] = 48
+        config["modules-left"] = ["custom/launch", "custom/laptop"]
+        config["modules-center"] = []
+        config["modules-right"] = ["custom/keyboard", "custom/rotation", "custom/control"]
+        for module, label, action in (
+            ("laptop", "Laptop", "laptop"), ("keyboard", "Keyboard", "keyboard"),
+            ("rotation", "Unlock rotation" if data["rotation_lock"] else "Lock rotation", "rotation-lock"),
+        ):
+            config["custom/" + module] = {"format": tr(label), "on-click": "nexora-action " + action}
     (ROOT / "panel.json").write_text(json.dumps(config))
     service = "nexora-panel.service"
     if sp.run(["systemctl", "--user", "is-active", "--quiet", service]).returncode == 0:
@@ -123,7 +131,7 @@ def perform(args):
         ROOT.mkdir(parents=True, exist_ok=True)
         style = (ASSETS / "launcher.css").read_text()
         if data["tablet"]:
-            style += "\n#entry { min-height: 50px; } #text, #input { font-size: 20px; }"
+            style += "\n#entry, #input { min-height: 48px; } #text, #input { font-size: 20px; }"
         path = ROOT / "launcher.css"
         path.write_text(style)
         os.execvp(
@@ -173,6 +181,8 @@ def perform(args):
     elif op == "rotation-lock":
         with edit() as data:
             data["rotation_lock"] = not data["rotation_lock"]
+        if data["tablet"]:
+            panel(data)
     elif op == "keyboard":
         bus = ["busctl", "--user"]
         ident = ["sm.puri.OSK0", "/sm/puri/OSK0", "sm.puri.OSK0"]

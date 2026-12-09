@@ -69,7 +69,7 @@ class Window(QMainWindow):
                 ("Shut down", ["systemctl", "poweroff"]),
             ]:
                 self.button(
-                    label, lambda a=args, title=label: self.confirm(title + " now?", lambda: self.run(a))
+                    label, lambda a=args, title=label: self.confirm(tr("{action} now?").format(action=tr(title)), lambda: self.run(a))
                 )
         elif key == "overview":
             windows = QListWidget()
@@ -145,24 +145,20 @@ class Window(QMainWindow):
 
     def message(self, text):
         self.log.show()
-        self.log.appendPlainText(text)
+        self.log.appendPlainText(tr(text))
 
     def launch(self, *args):
         success, _pid = QProcess.startDetached(args[0], list(args[1:]))
         if not success:
-            self.message("Could not start " + args[0])
+            self.message(tr("Could not start {program}").format(program=args[0]))
 
     def confirm(self, title, callback):
-        if (
-            QMessageBox.question(
-                self,
-                self.windowTitle(),
-                title,
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            == QMessageBox.StandardButton.Yes
-        ):
+        dialog = QMessageBox(QMessageBox.Icon.Question, self.windowTitle(), tr(title),
+                             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self)
+        for role, label in ((QMessageBox.StandardButton.Yes, "Yes"), (QMessageBox.StandardButton.No, "No")):
+            dialog.button(role).setText(tr(label))
+        dialog.setDefaultButton(QMessageBox.StandardButton.No)
+        if dialog.exec() == QMessageBox.StandardButton.Yes:
             callback()
 
     def run(self, args, callback=None, accepted=(0,), on_error=None):
@@ -183,7 +179,7 @@ class Window(QMainWindow):
             self.jobs.discard(job)
             result = "".join(buffer)
             if code not in accepted:
-                self.message(result.strip() or f"{args[0]} exited with status {code}")
+                self.message(result.strip() or tr("{program} exited with status {code}").format(program=args[0], code=code))
                 if on_error:
                     on_error()
             elif callback:

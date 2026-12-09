@@ -2,6 +2,7 @@ import os
 import string
 import tempfile
 from PyQt6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout
+from i18n import tr
 from settings import ROOT
 
 ACTIONS = ("browser", "files", "terminal", "settings", "keyboard", "screenshot")
@@ -21,18 +22,20 @@ def change(w):
     path = ROOT / "shortcuts"
     bindings = load(path)
     dialog = QDialog(w)
-    dialog.setWindowTitle("Keyboard shortcuts")
+    dialog.setWindowTitle(tr("Keyboard shortcuts"))
     form = QFormLayout(dialog)
     selectors = {}
     for name in ACTIONS:
         selector = QComboBox()
-        selector.addItem("Off", "")
+        selector.addItem(tr("Off"), "")
         for key in string.ascii_uppercase:
             selector.addItem("Super + Alt + " + key, key)
         selector.setCurrentIndex(max(0, selector.findData(bindings.get(name, ""))))
-        form.addRow(name.capitalize(), selector)
+        form.addRow(tr(name.capitalize()), selector)
         selectors[name] = selector
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+    for role, label in ((QDialogButtonBox.StandardButton.Save, "Save"), (QDialogButtonBox.StandardButton.Cancel, "Cancel")):
+        buttons.button(role).setText(tr(label))
     form.addRow(buttons)
     buttons.rejected.connect(dialog.reject)
 

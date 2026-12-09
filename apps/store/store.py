@@ -2,15 +2,16 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QComboBox, QLineEdit, QListWidget, QListWidgetItem
 from pathlib import Path
 import re
+from i18n import tr
 
 FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 
 def build(w):
     source = QComboBox()
-    source.addItems(["Arch repositories", "Flathub (per user)"])
+    source.addItems([tr("Arch repositories"), tr("Flathub (per user)")])
     search = QLineEdit()
-    search.setPlaceholderText("Search application name")
+    search.setPlaceholderText(tr("Search application name"))
     row = w.row()
     row.addWidget(source)
     row.addWidget(search)
@@ -53,18 +54,17 @@ def build(w):
         arch = item.data(Qt.ItemDataRole.UserRole)
         if arch and Path("/usr/share/nexora-media").exists():
             raise ValueError("Install NEXORA before changing system packages")
-        op = "install" if add else "remove"
         if arch:
-            args = ["pkexec", "/usr/lib/nexora/admin", op, name]
+            args = ["pkexec", "/usr/lib/nexora/admin", "install" if add else "remove", name]
         else:
             args = (
                 ["flatpak", "install" if add else "uninstall", "--user", "-y"]
                 + (["flathub"] if add else [])
                 + [name]
             )
-        prompt = f"{op.capitalize()} {name}?" + (
-            " This also upgrades the entire Arch system." if arch and add else ""
-        )
+        prompt = tr("Install {name}?" if add else "Remove {name}?").format(name=name)
+        if arch and add:
+            prompt += " " + tr("This also upgrades the entire Arch system.")
         w.confirm(prompt, lambda: w.run(args))
 
     row = w.row()

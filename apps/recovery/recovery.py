@@ -2,6 +2,7 @@ import time
 import shutil
 from pathlib import Path
 from PyQt6.QtWidgets import QFileDialog
+from i18n import tr
 from settings import ROOT, STATE, read, write
 
 
@@ -13,7 +14,7 @@ def build(w):
 
     def restore():
         file, _ = QFileDialog.getOpenFileName(
-            w, "Restore desktop settings", str(STATE / "backups"), "Settings (*.json)"
+            w, tr("Restore desktop settings"), str(STATE / "backups"), tr("Settings (*.json)")
         )
         if file:
             data = read(Path(file))
