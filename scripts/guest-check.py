@@ -25,7 +25,14 @@ def inspect(kind):
     for name in ("NetworkManager", "sddm", "bluetooth", "nftables"):
         code, value = query("systemctl", "is-active", name)
         evidence[name] = value
-        if name != "bluetooth":
+        if name == "nftables":
+            # Arch ships this as a oneshot without RemainAfterExit.
+            _, state = query("systemctl", "show", name, "-p", "Result", "-p", "ExecMainStatus", "-p", "ExecMainStartTimestampMonotonic")
+            fields = dict(line.split("=", 1) for line in state.splitlines() if "=" in line)
+            evidence["nftables_unit_result"] = fields
+            checks[name] = (fields.get("Result") == "success" and fields.get("ExecMainStatus") == "0"
+                            and int(fields.get("ExecMainStartTimestampMonotonic") or 0) > 0)
+        elif name != "bluetooth":
             checks[name] = code == 0
     code, value = query("hyprctl", "-j", "monitors")
     checks["compositor_has_output"] = code == 0 and bool(json.loads(value))
