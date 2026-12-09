@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQml.Models
 Rectangle {
     id: page
     color: "#102329"
@@ -19,13 +20,19 @@ Rectangle {
             Label { id: error; color: "#ffc7ab"; wrapMode: Text.Wrap; Layout.fillWidth: true }
         }
     }
+    Instantiator {
+        id: sessions
+        model: sessionModel
+        delegate: QtObject { required property string file }
+    }
     function login() {
-        for (var i = 0; i < sessionModel.rowCount(); ++i) {
-            if (sessionModel.data(sessionModel.index(i, 0), Qt.UserRole + 2) === "nexora.desktop") {
+        for (var i = 0; i < sessions.count; ++i) {
+            var session = sessions.objectAt(i)
+            if (session && session.file.split("/").pop() === "nexora.desktop") {
                 sddm.login(user.text, pass.text, i); return
             }
         }
-        sddm.login(user.text, pass.text, sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0)
+        error.text = qsTr("The NEXORA desktop session is unavailable.")
     }
     Connections { target: sddm; function onLoginFailed() { error.text = qsTr("Check your username and password."); pass.clear(); pass.forceActiveFocus() } }
     Loader {

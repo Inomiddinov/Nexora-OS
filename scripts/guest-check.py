@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess as sp
 import sys
@@ -39,6 +40,11 @@ def inspect(kind):
     code, value = query("hyprctl", "configerrors")
     checks["compositor_configuration"] = code == 0 and not value
     evidence["configerrors"] = value
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    checks["nexora_session_started"] = bool(
+        runtime and signature and (Path(runtime) / f"nexora-ready-{signature}").is_file()
+    )
     for path in ("/usr/bin/nexora", "/usr/bin/nexora-action", "/usr/bin/nexora-session"):
         checks[path] = Path(path).is_file()
     checks["installer_entrypoint"] = (root / "usr/bin/nexora-install").exists() == live
