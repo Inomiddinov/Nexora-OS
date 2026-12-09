@@ -47,6 +47,20 @@ A successful build writes `releases/0.1.0-dev/nexora-os-x86_64.iso`, `SHA256SUMS
 
 ## Test in QEMU
 
+### Resume the prepared Windows lab
+
+This checkout's disposable VMs are under `build/lab/`. The Arch builder uses the verified cloud image in `downloads/`, a writable 88 GiB overlay, a read-only package DVD, and a separate virtual export disk. The test guest uses a 48 GiB virtio disk, OVMF, and a virtio display. The Windows launcher uses the QEMU distribution inside the lab. The builder and test guest can run sequentially.
+
+To open the existing installed guest from the project directory in PowerShell, run the following command after the previous guest has powered off.
+
+```powershell
+python build/lab/launch.py installed --ram 3072 --display sdl
+```
+
+Keep `build/lab/acceptance/target.qcow2` and `vars.fd` together. The installed launch attaches those files and the read-only firmware, with networking disabled. Sign in as `nexoraqa` using the local password in `build/lab/acceptance/qa-password.txt`. This account belongs to the installed test disk. New installations use the credentials entered in the installer.
+
+### Start a new test on Linux
+
 From a graphical Arch x86_64 host with qemu-desktop and edk2-ovmf, copy the checkout and candidate release to matching paths. Run `make vm`. The launcher checks the checksum, copies the UEFI variable store and creates a new 48 GiB qcow2 in the project. It supplies no physical disks. Networking starts disconnected. It prints a command of the form `bash scripts/vm.sh installed guest.ABCDEFGH` to restart the same disk with the ISO detached. Use that exact printed directory name.
 
 Use `NEXORA_VM_NETWORK=on make vm` for a separate online case. KVM is preferred, with software emulation as fallback. On a host lacking virgl, enable software rendering for a test by selecting the software-rendered GRUB entry. A VM display and RAM reading do not certify a laptop panel, touch mapping or battery life.
