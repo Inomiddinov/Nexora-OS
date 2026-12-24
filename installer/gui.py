@@ -19,7 +19,9 @@ from PyQt6.QtWidgets import (
     QWizard,
     QWizardPage,
 )
-from planner import KEYMAPS, LOCALES, fingerprint, free_ranges, plan, summary, validate_account
+from planner import (
+    KEYMAPS, LOCALES, fingerprint, free_ranges, plan, summary, validate_account, validate_passphrase,
+)
 from i18n import tr
 
 HELPER = "/usr/lib/nexora/install-helper"
@@ -232,10 +234,11 @@ class Installer(QWizard):
         try:
             if self.currentId() == 1:
                 self.layout_plan()
-                if self.enc.isChecked() and (
-                    len(self.passphrase.text()) < 12 or self.passphrase.text() != self.again.text()
-                ):
-                    raise ValueError("Enter matching disk passphrases of at least 12 characters")
+                if self.enc.isChecked():
+                    passphrase = self.passphrase.text()
+                    validate_passphrase(passphrase)
+                    if passphrase != self.again.text():
+                        raise ValueError("Disk passphrases differ")
             if self.currentId() == 2:
                 validate_account(
                     self.user.text(),
@@ -263,7 +266,6 @@ class Installer(QWizard):
             start=self.start.value(),
             extent=self.extent.value(),
             encrypted=self.enc.isChecked(),
-            passphrase=self.passphrase.text(),
             username=self.user.text(),
             password=self.password.text(),
             confirmation=self.confirm.text(),
@@ -271,6 +273,8 @@ class Installer(QWizard):
             keymap=self.keys.currentText(),
             locale=LOCALES[self.lang.currentText()],
         )
+        if request["encrypted"]:
+            request["passphrase"] = self.passphrase.text()
         self.job = QProcess(self)
         self.job.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.job.readyReadStandardOutput.connect(

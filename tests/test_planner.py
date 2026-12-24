@@ -1,11 +1,14 @@
 import copy
+import json
 from pathlib import Path
 import random
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "installer"))
-from planner import MIB, ESP, confirmed_layout, fingerprint, free_ranges, plan, summary, validate_account
+from planner import (
+    MIB, ESP, confirmed_layout, fingerprint, free_ranges, plan, summary, validate_account, validate_passphrase,
+)
 
 
 def disk(sector=512):
@@ -113,6 +116,31 @@ class PlanTests(unittest.TestCase):
                 plan(d, mode, fs, 0, 0, False)
         with self.assertRaises(ValueError):
             plan({**d, "table": "dos"}, "free", "ext4", 35000, 30000, False)
+
+    def test_disk_passphrase_length_limits(self):
+        for length in (12, 256):
+            with self.subTest(length=length):
+                validate_passphrase("я" * length)
+        for length in (11, 257):
+            with self.subTest(length=length), self.assertRaises(ValueError):
+                validate_passphrase("я" * length)
+
+    def test_disk_passphrase_rejects_unpaired_json_surrogates(self):
+        validate_passphrase(json.loads(r'"\ud83d\udd11"') * 256)
+        for escape in (r"\ud800", r"\udfff"):
+            with self.subTest(escape=escape):
+                value = json.loads('"test-only-123' + escape + '"')
+                with self.assertRaises(ValueError) as error:
+                    validate_passphrase(value)
+                self.assertNotIn("test-only", str(error.exception))
+
+    def test_disk_passphrase_rejects_control_characters_and_non_strings(self):
+        for char in ("\x00", "\r", "\n"):
+            with self.subTest(char=char), self.assertRaises(ValueError):
+                validate_passphrase("test-only" + char + "secret")
+        for value in (None, 123, ["x"] * 12):
+            with self.subTest(kind=type(value)), self.assertRaises(ValueError):
+                validate_passphrase(value)
 
     def test_account_validation(self):
         validate_account("guest_01", "unittest-secret", "uz_UZ", "us")

@@ -1,5 +1,6 @@
 """Headless Qt tests. No test invokes an actual installer or package operation."""
 
+import json
 import os
 from pathlib import Path
 import sys
@@ -70,6 +71,74 @@ class NativeWindows(unittest.TestCase):
             w.confirm.setText("INSTALL /dev/vda")
             self.assertTrue(w.validateCurrentPage())
             w.close()
+
+    def test_encrypted_disk_page_rejects_invalid_passphrases_before_review(self):
+        from gui import Installer
+        from test_planner import disk
+
+        with patch.object(Installer, "page_changed"), patch.object(QMessageBox, "warning") as warning:
+            w = Installer()
+            self.addCleanup(w.close)
+            w.show()
+            w.next()
+            w.disk.addItem("Virtual disk", disk())
+            w.mode.setCurrentIndex(1)
+            w.enc.setChecked(True)
+            length_error = "Use a disk passphrase of 12–256 characters"
+            for value, message in (
+                ("x" * 11, length_error),
+                ("x" * 257, length_error),
+                ("test-only\nsecret", "Disk passphrases cannot contain line breaks or NUL characters"),
+            ):
+                with self.subTest(length=len(value)):
+                    warning.reset_mock()
+                    w.passphrase.setText(value)
+                    w.again.setText(value)
+                    w.next()
+                    self.assertEqual(w.currentId(), 1)
+                    warning.assert_called_once()
+                    self.assertEqual(warning.call_args.args[2], message)
+
+            w.passphrase.setText("x" * 12)
+            w.again.setText(w.passphrase.text())
+            self.assertTrue(w.validateCurrentPage())
+            w.passphrase.setText("x" * 256)
+            w.again.setText("y" * 256)
+            self.assertFalse(w.validateCurrentPage())
+            self.assertEqual(warning.call_args.args[2], "Disk passphrases differ")
+            w.again.setText(w.passphrase.text())
+            self.assertTrue(w.validateCurrentPage())
+            w.enc.setChecked(False)
+            w.again.clear()
+            self.assertTrue(w.validateCurrentPage())
+
+    def test_install_request_only_sends_passphrase_when_encrypted(self):
+        from gui import HELPER, Installer
+        from test_planner import disk
+
+        value = " " + "\U0001f511" * 10 + " "
+        for encrypted in (True, False):
+            with self.subTest(encrypted=encrypted), patch("gui.QProcess") as process:
+                w = Installer()
+                self.addCleanup(w.close)
+                w.disk.addItem("Virtual disk", disk())
+                w.enc.setChecked(True)
+                w.passphrase.setText(value)
+                w.again.setText(value)
+                w.enc.setChecked(encrypted)
+                w.begin_install()
+                w.done_install(True)
+                job = process.return_value
+                job.start.assert_called_once_with("pkexec", [HELPER, "install"])
+                job.write.assert_called_once()
+                request = json.loads(job.write.call_args.args[0])
+                self.assertIs(request["encrypted"], encrypted)
+                if encrypted:
+                    self.assertEqual(request["passphrase"], value)
+                else:
+                    self.assertNotIn("passphrase", request.keys())
+                self.assertEqual(w.passphrase.text(), "")
+                self.assertEqual(w.again.text(), "")
 
     def test_cancel_before_commit_does_not_submit(self):
         from gui import Installer

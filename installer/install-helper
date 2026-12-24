@@ -15,7 +15,7 @@ import tempfile
 from zoneinfo import available_timezones
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from planner import ESP, WINDOWS, confirmed_layout, validate_account
+from planner import ESP, WINDOWS, confirmed_layout, validate_account, validate_passphrase
 
 MEDIA = Path("/usr/share/nexora-media")
 TARGET = Path("/mnt/nexora/root")
@@ -134,9 +134,8 @@ def run(request):
         ]
     }
     if request["encrypted"]:
-        secret = request["passphrase"]
-        if not 12 <= len(secret) <= 256 or any(c in secret for c in "\x00\n\r"):
-            raise ValueError("Use a separate passphrase of at least 12 characters")
+        secret = request.get("passphrase")
+        validate_passphrase(secret)
         creds["encryption_password"] = secret
     media_packages = list(MEDIA.glob("nexora-desktop-*.pkg.tar.zst"))
     if len(media_packages) != 1:

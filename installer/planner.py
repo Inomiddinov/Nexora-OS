@@ -128,6 +128,16 @@ def summary(disk, layout, translate=str):
     return "\n".join(lines)
 
 
+def validate_passphrase(passphrase):
+    if not isinstance(passphrase, str) or not 12 <= len(passphrase) <= 256:
+        raise ValueError("Use a disk passphrase of 12–256 characters")
+    if any(char in passphrase for char in "\x00\r\n"):
+        raise ValueError("Disk passphrases cannot contain line breaks or NUL characters")
+    # JSON can carry unpaired surrogates that Archinstall cannot encode as UTF-8.
+    if re.search(r"[\ud800-\udfff]", passphrase):
+        raise ValueError("The disk passphrase contains invalid Unicode characters")
+
+
 def validate_account(username, password, locale, keymap):
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", username) or username in {
         "root",
