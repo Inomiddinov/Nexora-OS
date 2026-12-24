@@ -17,6 +17,8 @@ The **0.1.0-dev Alpha** ISO was built from commit `1b8f8bef7e0cbcded25d9188a969d
 
 ## Evidence available
 
+- Post-Alpha source `6086ba6` passed validation and 32 host tests. The Qt tests rendered the seven applications with Uzbek and Russian labels and verified that changing the installer language preserves the disk plan. Tablet panel tests covered keyboard access, the rotation-lock label, and return to the laptop layout. These changes are in the development checkout. [Test record](docs/QA.md#development-checks-after-the-alpha)
+
 - Verified all 101 declared package names and their package-signature metadata against the hash-pinned core and extra databases. The image source selects Linux 7.3.6.arch1-2, Archiso 92-1, Archinstall 4.5-1 and Hyprland 0.57.2-2. Pacman verified package integrity in the Arch builder and completed the offline installation transaction in the test guest.
 - Passed 24 source/UI tests, including 1,000 deterministic partition-boundary cases, 512-byte and 4 KiB sector geometry, stale disk selection, confirmation, cancellation, package integrity, guarded cleanup, native windows and touch transform generation.
 - Validated Bash syntax, executable staging lists, desktop entries, XML and JSON. Compiled the Lua configuration and generated runtime commands, and the main SDDM QML component. On Windows, systemd symlink declarations were checked separately from file staging.

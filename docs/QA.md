@@ -25,6 +25,10 @@ A small virtual USB volume collected JSON after the installer finished and, sepa
 
 The dated [acceptance summary](../build/lab/evidence/alpha-1b8f8be/acceptance.json) and [evidence checksums](../build/lab/evidence/alpha-1b8f8be/SHA256SUMS) identify this run.
 
+## Development checks after the Alpha
+
+Source commit `6086ba6` passed `python scripts/validate.py` and all 32 tests in `python -m unittest discover -s tests -v` on Windows. The Qt tests opened all seven applications under Uzbek and Russian locales. They checked translated buttons and labels, canonical appearance values, and the installer's layout and confirmation across language changes. The catalog test checked the interpolation fields of every translation. Tablet tests exercised the panel controls and sensor-absent behavior with simulated inputs. [Validation output](../build/lab/next/evidence/validate.log) · [Unit and Qt test output](../build/lab/next/evidence/unit.log)
+
 ## Passed on physical hardware
 
 No results recorded.
